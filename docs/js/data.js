@@ -166,7 +166,7 @@ export function demoReadings(cfg) {
 }
 
 /** Reads docs/data/manifest.json and the files it names. Falls back to demo data only when the manifest says so. */
-let man = null, base = [], ref = null, live = new Map(), latest = NaN;
+let man = null, base = [], ref = null, live = new Map(), latest = NaN, liveAt = 0; // times never step back when an older published file arrives
 export async function loadDataset(cfg) {
   const get = async (f) => { const r = await fetch('data/' + f, { cache: 'no-cache' }); if (!r.ok) throw new Error(`data/${f} could not be loaded (${r.status}).`); return r; };
   const m = await (await get('manifest.json')).json();
@@ -176,8 +176,8 @@ export async function loadDataset(cfg) {
   }
   const parts = await Promise.all(m.readings.map(async (f) => readingsFromCSV(await (await get(f)).text())));
   ref = m.surat ? readingsFromCSV(await (await get(m.surat.file)).text(), { needId: false }) : null;
-  base = parts.flat(); man = m; latest = parseTime(m.latest);
-  return assemble(cfg, parseTime(m.refreshed));
+  base = parts.flat(); man = m; latest = Math.max(parseTime(m.latest) || 0, latest || 0) || NaN;
+  return assemble(cfg, Math.max(parseTime(m.refreshed), liveAt));
 }
 function assemble(cfg, refreshed) {
   let rows = base;
@@ -207,5 +207,6 @@ export async function refreshDataset(cfg) {
     if (live.has(k) || !Number.isFinite(T) || !Number.isFinite(R) || R < 0 || R > 100 || T < cfg.tempRange[0] || T > cfg.tempRange[1]) continue;
     live.set(k, { id, t, T, R }); latest = Math.max(latest || 0, t); fresh = true;
   }
-  return fresh ? assemble(cfg, now + IST) : changed;
+  if (fresh) liveAt = now + IST;
+  return fresh ? assemble(cfg, liveAt) : changed;
 }
