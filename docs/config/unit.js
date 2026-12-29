@@ -16,7 +16,6 @@ const rows = [
   ['12', '6EA9A8', null, 'Ground', 'Outside wall in the compound', 'Outdoor', { outdoor: true }],
   ['13', '6EA928', null, 'Ground', 'Folding, outside', 'Folding'],
   ['14', '6EA994', null, 'Ground', 'Greige area near office', 'Greige'],
-  ['15', null, null, 'Ground', 'Near decatising', 'Decatising', { note: 'AQI device. No device ID in the sensor list' }],
 ];
 
 export default {
