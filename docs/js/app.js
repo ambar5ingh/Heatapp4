@@ -1,5 +1,5 @@
 import cfg from '../config/unit.js';
-import { loadDataset, buildDataset, readingsFromCSV, DAY, HOUR, nowIST } from './data.js';
+import { loadDataset, refreshDataset, buildDataset, readingsFromCSV, DAY, HOUR, nowIST } from './data.js';
 import * as C from './calc.js';
 import * as G from './charts.js';
 import * as X from './export.js';
@@ -104,7 +104,7 @@ function renderFilters() {
     <div class="fl-end"><button class="btn-line" data-go="exp">Export</button><button class="btn-line" data-go="method">Methodology</button></div></div>
     <div class="fl-stat" id="fl-stat"></div>`;
   const live = ids(indoor).length, v = indoor.reduce((n, s) => n + (ds.grids.has(s.id) ? C.values(ds.grids.get(s.id).E, R).length : 0), 0);
-  $('#fl-stat').innerHTML = `<span>Showing <b>${periodTxt()}</b>, ${hoursTxt().toLowerCase()}, IST</span><span>Latest reading <b>${fDT(ds.lastT)}</b></span><span>Page data refreshed <b>${ds.meta.refreshed ? fDT(ds.meta.refreshed) : 'N/A'}</b></span><span>Valid coverage <b>${covTxt(v, C.expected(R) * live)}</b> ${info('coverage')}</span>`;
+  $('#fl-stat').innerHTML = `<span>Showing <b>${periodTxt()}</b>, ${hoursTxt().toLowerCase()}, IST</span><span>Latest reading <b>${fDT(ds.meta.latest || ds.lastT)}</b></span><span>Page data refreshed <b>${ds.meta.refreshed ? fDT(ds.meta.refreshed) : 'N/A'}</b></span><span>Valid coverage <b>${covTxt(v, C.expected(R) * live)}</b> ${info('coverage')}</span>`;
 }
 
 // ---------------------------------------------------------------- tab 1: overview
@@ -506,5 +506,22 @@ async function start() {
   $('#footer').innerHTML = `<b>Indoor Heat Monitoring, ${cfg.unit}</b><br>Times are India Standard Time. EHI describes conditions at the sensor. It is not worker exposure and not a safety limit.`;
   try { ds = await loadDataset(cfg); } catch (e) { $('.load-track').hidden = true; $('#load-text').textContent = `The readings could not be loaded. ${e.message} Check the connection and reload the page.`; return; }
   readHash(); banner(); update(); $('#loading').hidden = true;
+  tick(); setInterval(tick, 60000); document.addEventListener('visibilitychange', tick);
 }
+// Every minute: fetch new readings and redraw, but never while someone is in the middle of using a control.
+const busy = () => drag || $('details.menu[open], details.multi[open]') || !$('#popover').hidden || document.activeElement?.matches?.('input, select, textarea');
+let pending = null, ticking = false;
+async function tick() {
+  if (document.hidden || ticking || ds.meta.demo || ds.meta.local) return;
+  ticking = true;
+  try { pending = (await refreshDataset(cfg)) || pending; } catch (e) { console.warn('Refresh failed', e); } finally { ticking = false; }
+  if (pending && !ds.meta.local) apply();
+}
+function apply() {
+  if (!pending || busy()) return;
+  const y = $('#scroller').scrollTop, z = zoom; ds = pending; pending = null; update();
+  if (z && st.tab === 'temporal' && st.view === 'time') { zoom = z; drawLines(true); }
+  $('#scroller').scrollTop = y;
+}
+document.addEventListener('focusout', () => setTimeout(apply, 400));
 start();

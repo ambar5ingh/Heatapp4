@@ -30,5 +30,6 @@ export default {
   threshold: 45,                // default EHI threshold for exceedance figures, °C
   minCoverage: 0.5,             // below this share of valid intervals a mean is not shown
   tempRange: [0, 70],           // °C; readings outside are flagged. Replace with the manufacturer's limits
+  liveUrl: null,                // address of worker/oizom-live.js; with it, open pages get new readings every minute
   offlineAfterHours: null,      // e.g. 6. While null, status is "Unknown" unless the feed supplies one
 };

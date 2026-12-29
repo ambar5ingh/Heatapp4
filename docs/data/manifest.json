@@ -1,22 +1,61 @@
 {
-  "mode": "live",
-  "source": "Airowl sensors, Oizom viewer. 10-minute averages of raw readings",
-  "refreshed": "2026-12-29 13:19",
-  "averagedMinutes": 10,
-  "readings": [
-    "readings.csv"
-  ],
-  "quality": {
-    "received": 340309,
-    "valid": 340308,
-    "missing": 0,
-    "rhRange": 0,
-    "tempRange": 0,
-    "duplicate": 1,
-    "badTime": 0
+ "mode": "live",
+ "source": "Airowl sensors, Oizom viewer. 10-minute averages of raw readings",
+ "refreshed": "2026-12-29 13:35",
+ "averagedMinutes": 10,
+ "readings": [
+  "readings.csv"
+ ],
+ "quality": {
+  "received": 342718,
+  "valid": 342717,
+  "missing": 0,
+  "rhRange": 0,
+  "tempRange": 0,
+  "duplicate": 1,
+  "badTime": 0
+ },
+ "surat": {
+  "file": "surat.csv",
+  "station": "Surat Airport (VASU) METAR, via Iowa Environmental Mesonet"
+ },
+ "tail": {
+  "2026-12-29 10:00": {
+   "received": 299,
+   "valid": 299,
+   "missing": 0,
+   "rhRange": 0,
+   "tempRange": 0,
+   "duplicate": 0,
+   "badTime": 0
   },
-  "surat": {
-    "file": "surat.csv",
-    "station": "Surat Airport (VASU) METAR, via Iowa Environmental Mesonet"
+  "2026-12-29 11:00": {
+   "received": 297,
+   "valid": 297,
+   "missing": 0,
+   "rhRange": 0,
+   "tempRange": 0,
+   "duplicate": 0,
+   "badTime": 0
+  },
+  "2026-12-29 12:00": {
+   "received": 295,
+   "valid": 295,
+   "missing": 0,
+   "rhRange": 0,
+   "tempRange": 0,
+   "duplicate": 0,
+   "badTime": 0
+  },
+  "2026-12-29 13:00": {
+   "received": 173,
+   "valid": 173,
+   "missing": 0,
+   "rhRange": 0,
+   "tempRange": 0,
+   "duplicate": 0,
+   "badTime": 0
   }
+ },
+ "latest": "2026-12-29 13:34"
 }

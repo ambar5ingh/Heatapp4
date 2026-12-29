@@ -166,16 +166,46 @@ export function demoReadings(cfg) {
 }
 
 /** Reads docs/data/manifest.json and the files it names. Falls back to demo data only when the manifest says so. */
+let man = null, base = [], ref = null, live = new Map(), latest = NaN;
 export async function loadDataset(cfg) {
   const get = async (f) => { const r = await fetch('data/' + f, { cache: 'no-cache' }); if (!r.ok) throw new Error(`data/${f} could not be loaded (${r.status}).`); return r; };
-  const man = await (await get('manifest.json')).json();
-  if (man.mode === 'demo') {
+  const m = await (await get('manifest.json')).json();
+  if (m.mode === 'demo') {
     const d = demoReadings(cfg);
     return buildDataset(cfg, d.readings, d.ref, { demo: true, source: 'Demo data (invented, not measured)', refName: 'Demo outdoor reference (invented)', refreshed: Date.now() + IST });
   }
-  const parts = await Promise.all(man.readings.map(async (f) => readingsFromCSV(await (await get(f)).text())));
-  const ref = man.surat ? readingsFromCSV(await (await get(man.surat.file)).text(), { needId: false }) : null;
-  const ds = buildDataset(cfg, parts.flat(), ref, { demo: false, averaged: man.averagedMinutes, source: man.source || 'Sensor feed', refName: man.surat?.station || '', refreshed: parseTime(man.refreshed) });
+  const parts = await Promise.all(m.readings.map(async (f) => readingsFromCSV(await (await get(f)).text())));
+  ref = m.surat ? readingsFromCSV(await (await get(m.surat.file)).text(), { needId: false }) : null;
+  base = parts.flat(); man = m; latest = parseTime(m.latest);
+  return assemble(cfg, parseTime(m.refreshed));
+}
+function assemble(cfg, refreshed) {
+  let rows = base;
+  if (live.size) { // average the raw live readings over the same interval and let them replace the published averages
+    const step = man.averagedMinutes * 60000, bins = new Map();
+    for (const o of live.values()) { const t = Math.floor(o.t / step) * step, k = o.id + t, b = bins.get(k) || { id: o.id, t, T: 0, R: 0, E: 0, n: 0 }; b.T += o.T; b.R += o.R; b.E += ehiCached(o.T, o.R); b.n++; bins.set(k, b); }
+    rows = base.filter((r) => !bins.has(r.id + r.t)).concat([...bins.values()].map((b) => ({ id: b.id, t: b.t, T: b.T / b.n, R: b.R / b.n, E: b.E / b.n })));
+  }
+  const ds = buildDataset(cfg, rows, ref, { demo: false, averaged: man.averagedMinutes, source: man.source || 'Sensor feed', refName: man.surat?.station || '', refreshed, latest });
   if (man.quality) ds.quality = { ...ds.quality, ...man.quality, total: man.quality.received, unknownId: 0, future: 0 }; // counts of the raw readings
   return ds;
+}
+
+/** Called every minute: returns a new dataset when there is something new, otherwise null. */
+export async function refreshDataset(cfg) {
+  if (!man) return null;
+  const now = Date.now(); let changed = null;
+  const m = await fetch('data/manifest.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (m && m.mode !== 'demo' && parseTime(m.refreshed) > parseTime(man.refreshed)) changed = await loadDataset(cfg);
+  if (!cfg.liveUrl || !man.averagedMinutes) return changed;
+  const step = man.averagedMinutes * 60000, since = Math.floor(Math.max(now - 2 * HOUR, Math.min(now - step, (latest || 0) - IST)) / step) * step;
+  const r = await fetch(`${cfg.liveUrl}?unit=${cfg.slug.replace(/\D/g, '')}&since=${since}`).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+  if (!r?.readings) return changed;
+  let fresh = false;
+  for (const [id, utc, T, R] of r.readings) {
+    const t = utc + IST, k = id + t;
+    if (live.has(k) || !Number.isFinite(T) || !Number.isFinite(R) || R < 0 || R > 100 || T < cfg.tempRange[0] || T > cfg.tempRange[1]) continue;
+    live.set(k, { id, t, T, R }); latest = Math.max(latest || 0, t); fresh = true;
+  }
+  return fresh ? assemble(cfg, now + IST) : changed;
 }

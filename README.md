@@ -2,7 +2,14 @@
 
 Static dashboard (plain HTML, CSS and JavaScript, no build step) for indoor temperature, relative humidity and Extended Heat Index (EHI) in one textile unit. It follows the "Indoor Heat Monitoring Final Dashboard Guide" deck, with the look of the India Sustainable Mobility Dashboard and the deck's colours.
 
-**Data:** real sensor readings, averaged over 10 minutes, up to the `refreshed` time in `docs/data/manifest.json`. They do not update by themselves. The outdoor reference is the Surat Airport (VASU) METAR. `pipeline/build_data.mjs` turns raw exports into the files in `docs/data/`. With `"mode": "demo"` in the manifest the site shows invented data under a banner.
+**Data:** real sensor readings, averaged over 10 minutes, up to the `refreshed` time in `docs/data/manifest.json`. They update by themselves: see "Automatic updates". The outdoor reference is the Surat Airport (VASU) METAR. `pipeline/build_data.mjs` turns raw exports into the files in `docs/data/`. With `"mode": "demo"` in the manifest the site shows invented data under a banner.
+
+## Automatic updates
+
+- **GitHub (on now):** `.github/workflows/deploy.yml` runs `pipeline/refresh.mjs` about every 10 minutes and publishes the result. GitHub often starts scheduled runs late. Once a week it also saves the readings in this repository.
+- **Every minute (optional):** GitHub Pages can't do this alone, because Oizom refuses calls from other websites. Paste `worker/dist/oizom-live.js` into a Cloudflare Worker and set its address as `liveUrl` in `docs/config/unit.js`. One Worker serves both units.
+- Open pages check for new data every minute and redraw, except while a menu or field is in use.
+- The sensors report about every 2 minutes. Readings come from Oizom's public viewer, not an official API, so a change there can stop the updates.
 
 ## Tabs
 

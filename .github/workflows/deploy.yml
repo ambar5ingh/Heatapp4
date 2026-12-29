@@ -1,4 +1,5 @@
-# Tests the calculations, then publishes docs/ to GitHub Pages.
+# Tests the calculations, fetches the newest readings, then publishes docs/ to GitHub Pages.
+# Runs on every push and about every 10 minutes (GitHub often starts scheduled runs late).
 # Needs Settings -> Pages -> Source set to "GitHub Actions".
 name: Deploy heat dashboard to GitHub Pages
 
@@ -6,15 +7,18 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '3-59/10 * * * *'
+    - cron: '30 21 * * 0' # weekly: also saves the readings in the repository, which keeps GitHub from pausing the schedule
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -29,6 +33,18 @@ jobs:
           node-version: 22
       - run: npm test
       - uses: actions/configure-pages@v5
+        id: pages
+      - name: Fetch the newest readings
+        env:
+          SITE: ${{ steps.pages.outputs.base_url }}
+        run: node pipeline/refresh.mjs --site "$SITE" || echo "::warning::New readings could not be fetched. Publishing the last ones."
+      - name: Save the readings in the repository
+        if: github.event.schedule == '30 21 * * 0'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data
+          git diff --cached --quiet || { git commit -m "Save sensor readings" && git push; }
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
