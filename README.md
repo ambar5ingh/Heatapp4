@@ -2,7 +2,7 @@
 
 Static dashboard (plain HTML, CSS and JavaScript, no build step) for indoor temperature, relative humidity and Extended Heat Index (EHI) in one textile unit. It follows the "Indoor Heat Monitoring Final Dashboard Guide" deck, with the look of the India Sustainable Mobility Dashboard and the deck's colours.
 
-**The site currently shows demo data.** All readings are invented until a real feed is connected. A banner says so on every tab, and exports are marked too.
+**Data:** real sensor readings, averaged over 10 minutes, up to the `refreshed` time in `docs/data/manifest.json`. They do not update by themselves. The outdoor reference is the Surat Airport (VASU) METAR. `pipeline/build_data.mjs` turns raw exports into the files in `docs/data/`. With `"mode": "demo"` in the manifest the site shows invented data under a banner.
 
 ## Tabs
 

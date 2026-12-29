@@ -45,11 +45,11 @@ export function readingsFromCSV(text, { needId = true } = {}) {
   const [head, ...rows] = parseCSV(text);
   if (!head) throw new Error('The file is empty.');
   const find = (re) => head.findIndex((h) => re.test(h.trim().toLowerCase()));
-  const c = { id: find(/sensor|device|airowl|^id$/), t: find(/time|date|received|^ts$/), T: find(/temp|^t( |$|\()/), R: find(/hum|^rh/), s: find(/status/) };
+  const c = { id: find(/sensor|device|airowl|^id$/), t: find(/time|date|received|^ts$/), T: find(/temp|^t( |$|\()/), R: find(/hum|^rh/), s: find(/status/), E: find(/^ehi/) };
   const miss = [needId && c.id < 0 && 'sensor ID', c.t < 0 && 'timestamp', c.T < 0 && 'temperature', c.R < 0 && 'humidity'].filter(Boolean);
   if (miss.length) throw new Error(`Column not found: ${miss.join(', ')}.`);
   const num = (v) => (v === undefined || v.trim() === '' ? NaN : +v);
-  return rows.map((r) => ({ id: needId ? cleanId(r[c.id]) : 'REF', t: parseTime(r[c.t]), T: num(r[c.T]), R: num(r[c.R]), s: c.s >= 0 ? r[c.s] : undefined }));
+  return rows.map((r) => ({ id: needId ? cleanId(r[c.id]) : 'REF', t: parseTime(r[c.t]), T: num(r[c.T]), R: num(r[c.R]), s: c.s >= 0 ? r[c.s] : undefined, E: c.E >= 0 ? num(r[c.E]) : undefined }));
 }
 
 const median = (a) => { a.sort((x, y) => x - y); return a[a.length >> 1]; };
@@ -75,7 +75,8 @@ export function buildDataset(cfg, readings, ref, meta) {
       const k = r.id + r.t;
       if (seen.has(k)) { q.duplicate++; continue; }
       seen.add(k);
-      const E = ehiCached(r.T, r.R);
+      // Averaged files carry an EHI that was calculated per raw reading and then averaged.
+      const E = Number.isFinite(r.E) ? r.E : ehiCached(r.T, r.R);
       if (!Number.isFinite(E)) { q.missing++; continue; }
       q.valid++;
       if (!dest.has(r.id)) dest.set(r.id, []);
@@ -174,5 +175,7 @@ export async function loadDataset(cfg) {
   }
   const parts = await Promise.all(man.readings.map(async (f) => readingsFromCSV(await (await get(f)).text())));
   const ref = man.surat ? readingsFromCSV(await (await get(man.surat.file)).text(), { needId: false }) : null;
-  return buildDataset(cfg, parts.flat(), ref, { demo: false, source: man.source || 'Sensor feed', refName: man.surat?.station || '', refreshed: parseTime(man.refreshed) });
+  const ds = buildDataset(cfg, parts.flat(), ref, { demo: false, averaged: man.averagedMinutes, source: man.source || 'Sensor feed', refName: man.surat?.station || '', refreshed: parseTime(man.refreshed) });
+  if (man.quality) ds.quality = { ...ds.quality, ...man.quality, total: man.quality.received, unknownId: 0, future: 0 }; // counts of the raw readings
+  return ds;
 }

@@ -205,11 +205,12 @@ function setPick(d, list) {
 
 // ---------------------------------------------------------------- tab 2: temporal
 const RES = { auto: 'Auto', raw: 'Raw readings', hour: 'Hourly', day: 'Daily', week: 'Weekly', month: 'Monthly' };
+const resOpts = () => ({ ...RES, ...(ds.meta.averaged ? { raw: `${ds.meta.averaged}-minute averages` } : {}) });
 const resNow = () => (st.res === 'auto' ? C.autoRes(R.d1 - R.d0 + 1) : st.res);
 function renderTemporal() {
   const prof = st.view === 'day';
   $('#page-temporal').innerHTML = `<section class="card"><div class="card-head"><h2>Conditions over time ${info('lines')}</h2>${seg('view', { time: 'Timeline', day: 'Typical 24-hour day' }, st.view, 'View')}</div>
-    <div class="tools" style="margin-bottom:12px">${picker('t', st.sel, 'None: indoor mean and reference only')}${sel('res', 'Time interval', RES, st.res, 'res', prof)}${sel('stat', 'Value type', STATS, st.stat, 'stat', !prof && resNow() === 'raw')}
+    <div class="tools" style="margin-bottom:12px">${picker('t', st.sel, 'None: indoor mean and reference only')}${sel('res', 'Time interval', resOpts(), st.res, 'res', prof)}${sel('stat', 'Value type', STATS, st.stat, 'stat', !prof && resNow() === 'raw')}
     <label class="chk"><input type="checkbox" data-chk="mean"${st.mean ? ' checked' : ''}> Indoor mean</label><label class="chk"><input type="checkbox" data-chk="showRef"${st.showRef ? ' checked' : ''}> Outdoor reference</label>
     ${prof ? info('view') : `<div class="seg" role="group" aria-label="Drag action"><button data-drag="zoom">Zoom</button><button data-drag="pan">Pan</button></div><button class="btn-line" data-zoom="in" aria-label="Zoom in">+</button><button class="btn-line" data-zoom="out" aria-label="Zoom out">−</button><button class="btn-line" data-zoom="reset">Reset zoom</button>`}</div>
     <div class="legend" id="ln-leg"></div><p class="sub" id="ln-sub" style="margin:8px 0 0"></p>
@@ -238,8 +239,8 @@ function drawLines(keep) {
   const [x0, x1] = zoom || L.full, vis = L.series.filter((s) => !hidden.has(s.key)), stat = STATS[st.stat], rn = { raw: 'Raw', hour: 'Hourly', day: 'Daily', week: 'Weekly', month: 'Monthly' }[L.res];
   const lead = L.prof ? (vis.length ? vis[0] : null) : null;
   $('#ln-leg').innerHTML = L.series.map((s) => `<button class="ln${hidden.has(s.key) ? ' off' : ''}" data-ln="${s.key}" aria-pressed="${!hidden.has(s.key)}"><svg width="26" height="8"><line x1="0" x2="26" y1="4" y2="4" stroke="${s.color}" stroke-width="3" stroke-dasharray="${s.dash}"/></svg>${esc(s.name)}</button>`).join('') || 'Nothing selected. Pick a location, the indoor mean or the reference.';
-  const head = (m) => (L.prof ? `Typical day, ${stat.toLowerCase()} ${METRICS[m].name === 'Extended Heat Index' ? 'EHI' : METRICS[m].name.toLowerCase()}` : L.res === 'raw' ? `Raw ${m === 'E' ? 'EHI' : METRICS[m].name.toLowerCase()} readings` : `${rn} ${stat.toLowerCase()} ${m === 'E' ? 'Extended Heat Index (EHI)' : METRICS[m].name.toLowerCase()}`) + ` (${METRICS[m].unit})`;
-  $('#ln-sub').textContent = L.prof ? `Hours 00 to 23 across ${R.d1 - R.d0 + 1} day${R.d1 > R.d0 ? 's' : ''}.${lead ? ` Shaded area: lowest to highest reading, ${lead.name}.` : ''}` : zoom ? `Zoomed to ${fDT(x0)} to ${fDT(x1)}.` : L.res === 'raw' ? `Each point is one ${ds.dt}-minute reading.` : '';
+  const head = (m) => (L.prof ? `Typical day, ${stat.toLowerCase()} ${METRICS[m].name === 'Extended Heat Index' ? 'EHI' : METRICS[m].name.toLowerCase()}` : L.res === 'raw' ? (ds.meta.averaged ? `${METRICS[m].short}, ${ds.meta.averaged}-minute averages` : `Raw ${m === 'E' ? 'EHI' : METRICS[m].name.toLowerCase()} readings`) : `${rn} ${stat.toLowerCase()} ${m === 'E' ? 'Extended Heat Index (EHI)' : METRICS[m].name.toLowerCase()}`) + ` (${METRICS[m].unit})`;
+  $('#ln-sub').textContent = L.prof ? `Hours 00 to 23 across ${R.d1 - R.d0 + 1} day${R.d1 > R.d0 ? 's' : ''}.${lead ? ` Shaded area: lowest to highest reading, ${lead.name}.` : ''}` : zoom ? `Zoomed to ${fDT(x0)} to ${fDT(x1)}.` : L.res === 'raw' ? `Each point covers ${ds.dt} minutes.` : '';
   for (const m of 'TRE') {
     const box = $('#ln-' + m), mk = (w, id) => G.lineChart({ series: vis.map((s) => ({ ...s, y: s.y[m] })), xs: L.xs, x0, x1, metric: m, w, profile: L.prof, band: lead && lead.band[m], id });
     const c = mk(Math.max(300, box.clientWidth), 'clip' + m); box._c = c; box.innerHTML = G.svg(c.w, c.h, c.body, head(m)); box.classList.toggle('pan', dragMode === 'pan'); $('#ln-t-' + m).textContent = head(m);
@@ -341,7 +342,7 @@ function renderSensors() {
   <section class="card" id="exp"><div class="card-head"><h2>Export data ${info('export')}</h2></div><div class="form">
     <label class="dd"><span class="dd-l">From</span><input class="in" type="date" data-ef="from" min="${min}" max="${max}" value="${ex.from}"></label><label class="dd"><span class="dd-l">To</span><input class="in" type="date" data-ef="to" min="${min}" max="${max}" value="${ex.to}"></label>
     ${picker('ex', ex.locs, 'All indoor')}
-    <label class="dd"><span class="dd-l">Data type</span><select data-ef="type">${opts({ raw: 'Raw T, RH and EHI', agg: 'Aggregated by time interval', sum: 'Summary statistics', reg: 'Sensor register' }, ex.type)}</select></label>
+    <label class="dd"><span class="dd-l">Data type</span><select data-ef="type">${opts({ raw: ds.meta.averaged ? `T, RH and EHI, ${ds.meta.averaged}-minute averages` : 'Raw T, RH and EHI', agg: 'Aggregated by time interval', sum: 'Summary statistics', reg: 'Sensor register' }, ex.type)}</select></label>
     ${ex.type === 'agg' ? `<label class="dd"><span class="dd-l">Time interval</span><select data-ef="res">${opts({ hour: 'Hourly', day: 'Daily', week: 'Weekly', month: 'Monthly' }, ex.res)}</select></label><label class="dd"><span class="dd-l">Value type</span><select data-ef="stat">${opts(STATS, ex.stat)}</select></label>` : ''}
     <label class="dd"><span class="dd-l">Format</span><select data-ef="fmt">${opts({ csv: 'CSV', xlsx: 'Excel (XLSX)' }, ex.fmt)}</select></label><button class="btn-primary" data-download style="min-height:37px">Download</button></div><p class="sub" style="margin-top:10px">The hours filter (${hoursTxt().toLowerCase()}) also applies to downloads. The on-site outdoor sensor is added when all indoor locations are selected.</p></section>
   <section class="card"><div class="card-head"><h2>Load your own readings ${info('import')}</h2></div><div class="drop"><p style="margin-top:0">Try the dashboard with a sensor export. The file stays in this browser and is forgotten when you reload the page.</p>

@@ -37,6 +37,7 @@ It is never calculated from an averaged T and an averaged RH.</div>
   + item('Data processing and quality', `
     <ul><li>A reading counts only if temperature and humidity are both present, humidity is 0–100% and temperature is ${cfg.tempRange[0]}–${cfg.tempRange[1]} °C (to be replaced with the manufacturer's limits).</li>
     <li>Suspect values and duplicates are flagged and left out. Missing data is never replaced with zero or an estimate.</li>
+    ${ds.meta.averaged ? `<li>To keep the page fast, raw readings (about every 2 minutes) are stored as ${ds.meta.averaged}-minute averages. EHI is calculated for each raw reading first, then averaged. Short peaks can be slightly higher than shown.</li>` : ''}
     <li>Readings are placed on a shared ${ds.dt}-minute grid in India Standard Time (UTC+05:30). Each valid slot counts as ${ds.dt} minutes.</li>
     <li>P95 and quartiles use linear interpolation between ordered values. Standard deviation is the sample value.</li></ul>
     <table class="tbl"><thead><tr><th>Check</th><th class="num">Readings</th></tr></thead><tbody>
