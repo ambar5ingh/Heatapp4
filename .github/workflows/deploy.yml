@@ -8,7 +8,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '3-59/10 * * * *'
+    - cron: '7,17,27,37,47,57 * * * *'
     - cron: '30 21 * * 0' # weekly: also saves the readings in the repository, which keeps GitHub from pausing the schedule
 
 permissions:
