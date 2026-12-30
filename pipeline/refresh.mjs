@@ -54,7 +54,8 @@ for (const k of COUNTS) {
 try {
   const [rh, ...rl] = ref.trim().split('\n'), from = Math.floor(parseTime(rl.at(-1).split(',')[0]) / DAY) * DAY - DAY, d = (t) => new Date(t);
   const y = (n, t) => `year${n}=${d(t).getUTCFullYear()}&month${n}=${d(t).getUTCMonth() + 1}&day${n}=${d(t).getUTCDate()}`;
-  const r = await fetch(`https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=VASU&data=tmpc&data=relh&${y(1, from)}&${y(2, now + DAY)}&tz=Etc/UTC&format=onlycomma&latlon=no&missing=empty&trace=empty`);
+  const url = `https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=VASU&data=tmpc&data=relh&${y(1, from)}&${y(2, now + DAY)}&tz=Etc/UTC&format=onlycomma&latlon=no&missing=empty&trace=empty`;
+  let r; for (let n = 1; !r?.ok && n <= 4; n++) { r = await fetch(url, { signal: AbortSignal.timeout(30000) }).catch((e) => { if (n === 4) throw e.cause || e; }); if (!r?.ok) await new Promise((d) => setTimeout(d, n * 5000)); }
   const rows = (await r.text()).trim().split('\n').slice(1).map((l) => l.split(',')).filter((x) => x[0] === 'VASU' && x[2] && x[3]).map((x) => [parseTime(x[1]) + IST, +x[2], +x[3]]);
   if (!r.ok || !rows.length) throw new Error(`no reports (${r.status})`);
   const a = rows[0][0];

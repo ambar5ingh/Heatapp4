@@ -6,7 +6,7 @@ Static dashboard (plain HTML, CSS and JavaScript, no build step) for indoor temp
 
 ## Automatic updates
 
-- **GitHub (on now):** `.github/workflows/deploy.yml` runs `pipeline/refresh.mjs` about every 10 minutes and publishes the result. GitHub often starts scheduled runs late. Once a week it also saves the readings in this repository.
+- **GitHub (on now):** `.github/workflows/deploy.yml` runs `pipeline/refresh.mjs` on a 10-minute schedule and publishes the result. In practice GitHub has started it only every 5 hours or so. Once a week it also saves the readings in this repository.
 - **Every minute (optional):** GitHub Pages can't do this alone, because Oizom refuses calls from other websites. Paste `worker/dist/oizom-live.js` into a Cloudflare Worker and set its address as `liveUrl` in `docs/config/unit.js`. One Worker serves both units.
 - Open pages check for new data every minute and redraw, except while a menu or field is in use.
 - The sensors report about every 2 minutes. Readings come from Oizom's public viewer, not an official API, so a change there can stop the updates.
